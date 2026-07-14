@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSD-120 Resilience Evaluation — LLM Benchmark</title>
+  <meta name="description" content="Benchmark evaluating LLMs on OSD-120 Arabidopsis RNA-seq. Models must autonomously clean data, perform GLM interaction modeling, and retrieve 35 canonical genes. Tests pipeline resilience and statistical fidelity in space-biology." />
+  <meta property="og:title" content="OSD-120 Resilience Evaluation" />
+  <meta property="og:description" content="Benchmarking LLM resilience on NASA GeneLab Arabidopsis RNA-seq." />
+  <meta property="og:image" content="banner.png" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet" />
+  <style>
+/* ─── Design tokens — matched to banner palette ─── */
+:root {
+  --teal:          #1a9b8a;
+  --teal-dark:     #127a6c;
+  --teal-subtle:   #e8f4f2;
+  --teal-line:     rgba(26,155,138,0.3);
+
+  --bg:            #f9f8f6;   /* banner warm off-white */
+  --bg-alt:        #f2f1ee;   /* banner secondary panel tone */
+  --bg-card:       #ffffff;
+  --bg-banner:     #f4f2ee;   /* slightly warmer for banner container */
+
+  --text:          #1a1917;
+  --text-muted:    #6b6860;
+  --text-faint:    #9b9890;
+
+  --border:        #e4e1db;
+  --border-strong: #cdc9c1;
+
+  --serif:  'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --sans:   'Inter', system-ui, -apple-system, sans-serif;
+
+  --max-w:         880px;
+  --gap:           5.5rem;
+  --r:             3px;
+  --shadow-card:   0 1px 2px rgba(0,0,0,0.05), 0 3px 12px rgba(0,0,0,0.04);
+  --shadow-banner: 0 2px 24px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.05);
+}
+[data-theme="dark"] {
+  --bg:            #131210;
+  --bg-alt:        #1b1a18;
+  --bg-card:       #201f1d;
+  --bg-banner:     #1b1a18;
+  --text:          #e9e6e0;
+  --text-muted:    #9b9890;
+  --text-faint:    #6b6860;
+  --border:        #2c2a27;
+  --border-strong: #3d3b37;
+  --teal-subtle:   #0d2926;
+  --shadow-card:   0 1px 2px rgba(0,0,0,0.3), 0 3px 12px rgba(0,0,0,0.25);
+  --shadow-banner: 0 2px 24px rgba(0,0,0,0.4);
+}
+
+/* ─── Reset ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  transition: background .2s, color .2s;
+}
+a { color: var(--teal); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 2px; }
+
+/* ─── Layout ─── */
+.wrap {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 1.75rem;
+}
+section { padding: var(--gap) 0; }
+section + section { border-top: 1px solid var(--border); }
+
+/* ─── Nav ─── */
+nav {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background .2s;
+}
+.nav-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 1.75rem;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: .55rem;
+  text-decoration: none; flex-shrink: 0;
+  color: var(--text);
+}
+.nav-brand:hover { text-decoration: none; }
+.nav-brand-text {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  line-height: 1.25;
+  color: var(--text);
+}
+.nav-brand-sub { display: block; font-weight: 300; color: var(--text-muted); }
+.nav-right { display: flex; align-items: center; gap: .875rem; }
+.nav-link {
+  font-size: .72rem; font-weight: 500;
+  letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-muted); text-decoration: none;
+  transition: color .15s;
+}
+.nav-link:hover { color: var(--teal); text-decoration: none; }
+.theme-btn {
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  padding: .28rem .55rem;
+  font-size: .7rem; font-family: var(--sans);
+  color: var(--text-muted); cursor: pointer;
+  display: flex; align-items: center; gap: .3rem;
+  transition: border-color .15s, color .15s;
+}
+.theme-btn:hover { border-color: var(--teal); color: var(--teal); }
+.theme-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+
+/* ─── Hero ─── */
+.hero { padding: 3.5rem 0 0; }
+.hero-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+  align-items: end;
+  margin-bottom: 2.75rem;
+}
+@media (max-width: 640px) {
+  .hero-top { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: .45rem;
+  font-size: .66rem; font-weight: 600;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--teal); margin-bottom: 1rem;
+}
+.eyebrow-rule {
+  display: inline-block; width: 20px; height: 1px;
+  background: var(--teal); flex-shrink: 0;
+}
+.hero h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.4rem, 5.5vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  color: var(--text);
+  margin-bottom: .9rem;
+}
+.hero h1 em { font-style: italic; color: var(--teal); }
+.hero-sub {
+  font-size: .9rem; font-weight: 300; font-style: italic;
+  color: var(--text-muted); margin-bottom: 1.5rem;
+  letter-spacing: .01em;
+}
+.hero-desc {
+  font-size: .93rem; line-height: 1.72;
+  color: var(--text-muted); max-width: 440px;
+  margin-bottom: 1.75rem;
+}
+/* right column stats */
+.hero-stats {
+  display: flex; flex-direction: column; gap: .1rem;
+  align-self: end;
+  border-left: 1px solid var(--border);
+  padding-left: 2rem;
+}
+@media (max-width: 640px) {
+  .hero-stats { border-left: none; padding-left: 0; flex-direction: row; flex-wrap: wrap; gap: 1.25rem; }
+}
+.stat-item { padding: .6rem 0; border-bottom: 1px solid var(--border); }
+.stat-item:last-child { border-bottom: none; }
+.stat-label {
+  font-size: .62rem; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--text-faint); margin-bottom: .2rem;
+}
+.stat-value {
+  font-family: var(--serif); font-size: 1.5rem;
+  font-weight: 400; color: var(--text); line-height: 1;
+}
+.stat-value.teal { color: var(--teal); }
+/* CTAs */
+.hero-ctas { display: flex; flex-wrap: wrap; gap: .65rem; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: .35rem;
+  background: var(--teal); color: #fff;
+  font-family: var(--sans); font-size: .8rem; font-weight: 500;
+  letter-spacing: .02em;
+  padding: .6rem 1.15rem;
+  border-radius: var(--r); border: 1px solid transparent;
+  text-decoration: none; transition: background .15s;
+}
+.btn-primary:hover { background: var(--teal-dark); text-decoration: none; color: #fff; }
+.btn-primary:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: .35rem;
+  background: transparent; color: var(--text);
+  font-family: var(--sans); font-size: .8rem; font-weight: 500;
+  padding: .6rem 1.15rem;
+  border-radius: var(--r); border: 1px solid var(--border-strong);
+  text-decoration: none; transition: border-color .15s, color .15s;
+}
+.btn-ghost:hover { border-color: var(--teal); color: var(--teal); text-decoration: none; }
+.btn-ghost:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+
+/* ─── Banner image ─── */
+.banner-strip {
+  width: 100%;
+  background: var(--bg-banner);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  margin-top: 0;
+  position: relative;
+}
+.banner-strip::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, var(--teal) 30%, var(--teal) 70%, transparent 100%);
+  opacity: .25;
+}
+.banner-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 480px;
+  object-fit: cover;
+  object-position: center center;
+}
+@media (max-width: 760px) { .banner-img { max-height: 240px; } }
+.banner-caption {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: .65rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.banner-caption-text {
+  font-size: .68rem;
+  color: var(--text-faint);
+  letter-spacing: .04em;
+}
+.banner-caption-tags {
+  display: flex; gap: .6rem; flex-wrap: wrap;
+}
+.banner-tag {
+  font-size: .62rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-faint);
+  padding: .2rem .5rem;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--bg-card);
+}
+
+/* ─── Section typography ─── */
+.section-tag {
+  display: inline-flex; align-items: center; gap: .4rem;
+  font-size: .64rem; font-weight: 600;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--teal); margin-bottom: .7rem;
+}
+.section-tag::before {
+  content: '';
+  display: inline-block; width: 14px; height: 1px;
+  background: var(--teal);
+}
+h2 {
+  font-family: var(--serif);
+  font-size: clamp(1.55rem, 3.5vw, 2rem);
+  font-weight: 400; line-height: 1.18;
+  letter-spacing: -.015em;
+  color: var(--text); margin-bottom: .9rem;
+}
+h3 {
+  font-family: var(--serif);
+  font-size: 1.15rem; font-weight: 400;
+  line-height: 1.3; color: var(--text);
+  margin-bottom: .45rem;
+}
+h4 {
+  font-size: .68rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: .7rem;
+}
+.lead {
+  font-size: .975rem; font-weight: 300; font-style: italic;
+  color: var(--text-muted); line-height: 1.7;
+  max-width: 660px; margin-bottom: 1.5rem;
+}
+p { margin-bottom: .95rem; font-size: .93rem; line-height: 1.72; }
+p:last-child { margin-bottom: 0; }
+
+/* ─── Annotation pull-quote style ─── */
+.annotation {
+  border-left: 2px solid var(--teal-line);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  font-size: .875rem;
+  font-style: italic;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+/* ─── Task cards ─── */
+.task-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: 2rem;
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 600px) {
+  .task-grid { grid-template-columns: 1fr; }
+}
+.task-cell {
+  background: var(--bg-card);
+  padding: 1.75rem;
+  position: relative;
+}
+.task-cell::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.task-cell.hard::after { background: var(--teal); }
+.task-cell.easy::after { background: var(--border-strong); }
+.task-pill {
+  display: inline-block;
+  font-size: .6rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  padding: .18rem .5rem; border-radius: 2px;
+  margin-bottom: .7rem;
+}
+.task-pill.hard { background: var(--teal-subtle); color: var(--teal); }
+.task-pill.easy { background: var(--bg-alt); color: var(--text-muted); border: 1px solid var(--border); }
+.task-id {
+  font-size: .7rem; font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--text-faint); margin-bottom: .5rem;
+  letter-spacing: .01em; display: block;
+}
+.task-version {
+  font-size: .72rem; color: var(--text-faint); margin-top: 1.1rem;
+  display: flex; align-items: center; gap: .75rem;
+  flex-wrap: wrap;
+}
+.v-chip {
+  display: inline-block; background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: 2px; font-size: .66rem;
+  font-weight: 600; letter-spacing: .05em;
+  color: var(--text-muted); padding: .15rem .45rem;
+}
+
+/* ─── Development section ─── */
+.rubric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .35rem .75rem;
+  margin: 1.1rem 0;
+  counter-reset: rubric;
+}
+@media (max-width: 560px) { .rubric-grid { grid-template-columns: 1fr; } }
+.rubric-item {
+  display: flex; align-items: flex-start; gap: .55rem;
+  font-size: .855rem; line-height: 1.5; color: var(--text);
+  padding: .5rem 0;
+  border-bottom: 1px solid var(--border);
+  counter-increment: rubric;
+}
+.rubric-item::before {
+  content: counter(rubric, decimal-leading-zero);
+  font-size: .62rem; font-weight: 600;
+  color: var(--teal); flex-shrink: 0;
+  margin-top: .15rem; min-width: 1.4rem;
+  letter-spacing: .03em;
+}
+.findings-panel {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--teal);
+  border-radius: var(--r);
+  padding: 1.5rem 1.75rem;
+  margin-top: 1.5rem;
+}
+.findings-panel h4 { margin-bottom: 1rem; }
+.finding-list {
+  list-style: none;
+  display: flex; flex-direction: column; gap: .7rem;
+}
+.finding-list li {
+  font-size: .875rem; line-height: 1.6;
+  color: var(--text);
+  display: flex; align-items: flex-start; gap: .7rem;
+}
+.finding-list li::before {
+  content: '—';
+  color: var(--teal); font-weight: 600;
+  flex-shrink: 0; margin-top: .05rem;
+}
+
+/* ─── Leaderboard ─── */
+.lb-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: 1.75rem;
+  box-shadow: var(--shadow-card);
+}
+.lb-head {
+  display: grid;
+  grid-template-columns: 2rem 1fr 5.5rem;
+  gap: .5rem;
+  padding: .55rem 1.1rem;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+}
+.lb-col {
+  font-size: .62rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-faint);
+}
+.lb-col.right { text-align: right; }
+.lb-row {
+  display: grid;
+  grid-template-columns: 2rem 1fr 5.5rem;
+  gap: .5rem;
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: background .1s;
+}
+.lb-row:last-child { border-bottom: none; }
+.lb-row:hover { background: var(--bg-alt); }
+.lb-rank {
+  font-size: .68rem; font-weight: 600;
+  color: var(--text-faint); text-align: center;
+}
+.lb-model-col { display: flex; align-items: center; gap: .65rem; }
+.lb-model { font-size: .88rem; font-weight: 500; color: var(--text); }
+.lb-bar-track {
+  height: 3px; background: var(--border);
+  border-radius: 2px; overflow: hidden;
+  flex: 1; min-width: 40px; max-width: 100px;
+}
+.lb-bar-fill {
+  height: 100%; background: var(--teal);
+  border-radius: 2px;
+  transition: width .7s cubic-bezier(.4,0,.2,1);
+}
+.lb-score-col {
+  display: flex; align-items: center; justify-content: flex-end; gap: .5rem;
+}
+.lb-score {
+  font-size: .88rem; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text); text-align: right;
+}
+
+/* ─── Hard task table ─── */
+.hard-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-top: .5rem;
+  box-shadow: var(--shadow-card);
+}
+.hard-wrap table {
+  width: 100%; border-collapse: collapse;
+  font-size: .875rem;
+}
+.hard-wrap th {
+  text-align: left;
+  font-size: .62rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-faint);
+  padding: .55rem 1.1rem;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+}
+.hard-wrap td {
+  padding: .75rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.hard-wrap tr:last-child td { border-bottom: none; }
+.hard-wrap tr:hover td { background: var(--bg-alt); }
+.score-chip {
+  display: inline-block;
+  background: var(--teal-subtle); color: var(--teal);
+  font-size: .72rem; font-weight: 600;
+  padding: .15rem .5rem; border-radius: 2px;
+}
+.score-chip.zero {
+  background: var(--bg-alt); color: var(--text-faint);
+  border: 1px solid var(--border);
+}
+
+/* ─── Notebook sequence ─── */
+.nb-sequence {
+  margin-top: 2rem;
+  display: flex; flex-direction: column;
+  position: relative;
+}
+.nb-sequence::before {
+  content: '';
+  position: absolute;
+  left: 1rem; top: 1.85rem; bottom: 1.85rem;
+  width: 1px; background: var(--border);
+}
+.nb-row {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr auto;
+  gap: .9rem;
+  align-items: center;
+  padding: .85rem 0;
+  text-decoration: none;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  transition: color .15s, background .1s;
+  position: relative;
+}
+.nb-row:last-child { border-bottom: none; }
+.nb-row:hover { color: var(--teal); }
+.nb-row:hover .nb-num {
+  border-color: var(--teal); color: var(--teal);
+  background: var(--teal-subtle);
+}
+.nb-num {
+  width: 2.1rem; height: 2.1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .66rem; font-weight: 600;
+  color: var(--text-muted); background: var(--bg);
+  flex-shrink: 0; z-index: 1;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.nb-meta { display: flex; flex-direction: column; gap: .15rem; }
+.nb-series-label {
+  font-size: .6rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-faint);
+}
+.nb-title { font-size: .9rem; font-weight: 500; color: inherit; }
+.nb-arrow {
+  font-size: .8rem; color: var(--text-faint);
+  transition: color .15s; flex-shrink: 0;
+}
+.nb-row:hover .nb-arrow { color: var(--teal); }
+
+/* ─── Links grid ─── */
+.links-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .75rem;
+  margin-top: 2rem;
+}
+@media (max-width: 580px) { .links-grid { grid-template-columns: 1fr; } }
+.link-card {
+  display: flex; align-items: flex-start; gap: .85rem;
+  padding: 1.2rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  text-decoration: none; color: var(--text);
+  box-shadow: var(--shadow-card);
+  transition: border-color .15s, box-shadow .15s;
+}
+.link-card:hover { border-color: var(--teal); text-decoration: none; box-shadow: 0 2px 16px rgba(26,155,138,.08); }
+.link-card.dim { opacity: .55; pointer-events: none; }
+.link-icon {
+  width: 1.9rem; height: 1.9rem; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-alt); border-radius: var(--r);
+  color: var(--text-muted);
+}
+.link-body { flex: 1; min-width: 0; }
+.link-type {
+  font-size: .6rem; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-faint); margin-bottom: .2rem;
+}
+.link-title { font-size: .875rem; font-weight: 500; color: var(--text); margin-bottom: .15rem; }
+.link-desc { font-size: .77rem; color: var(--text-muted); line-height: 1.45; }
+.link-ext {
+  font-size: .75rem; color: var(--text-faint); flex-shrink: 0;
+  align-self: flex-start; margin-top: .05rem;
+  transition: color .15s;
+}
+.link-card:hover .link-ext { color: var(--teal); }
+
+/* ─── Footer ─── */
+footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg-alt);
+  padding: 2.5rem 0;
+}
+.footer-inner {
+  max-width: var(--max-w);
+  margin: 0 auto; padding: 0 1.75rem;
+}
+.footer-top {
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  justify-content: space-between; gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.footer-brand { display: flex; align-items: center; gap: .5rem; }
+.footer-name { font-size: .82rem; font-weight: 600; color: var(--text); }
+.footer-sub { font-size: .75rem; color: var(--text-muted); margin-top: .15rem; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 1.1rem; }
+.footer-link {
+  font-size: .75rem; color: var(--text-muted);
+  text-decoration: none; transition: color .15s;
+}
+.footer-link:hover { color: var(--teal); }
+.footer-note { font-size: .72rem; color: var(--text-faint); line-height: 1.55; }
+
+/* ─── Utilities ─── */
+.mt-sm { margin-top: .75rem; }
+.mt-md { margin-top: 1.5rem; }
+.mt-lg { margin-top: 2.25rem; }
+
+/* ─── Fade-in ─── */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .reveal.in { opacity: 1; transform: none; }
+}
+
+/* ─── Mobile ─── */
+@media (max-width: 660px) {
+  :root { --gap: 3.25rem; }
+  .nav-link { display: none; }
+  .lb-bar-track { display: none; }
+  .hero-stats { padding-left: 0; border-left: none; }
+}
+  </style>
+</head>
+<body>
+
+<!-- ─── Nav ─── -->
+<nav aria-label="Primary navigation">
+  <div class="nav-inner">
+    <a href="#top" class="nav-brand" aria-label="OSD-120 Resilience Evaluation home">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true" focusable="false">
+        <rect x=".75" y=".75" width="24.5" height="24.5" rx="2.5" stroke="var(--border-strong)" stroke-width="1"/>
+        <path d="M5 19.5 L5 13.5 L8.5 9.5 L12 15.5 L16 7.5 L21 11.5 L21 19.5" fill="none" stroke="#1a9b8a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="12" cy="15.5" r="1.3" fill="#1a9b8a"/>
+        <circle cx="16" cy="7.5" r="1.3" fill="#1a9b8a"/>
+      </svg>
+      <span class="nav-brand-text">
+        OSD-120
+        <span class="nav-brand-sub">Resilience Evaluation</span>
+      </span>
+    </a>
+    <div class="nav-right">
+      <a href="#tasks" class="nav-link">Tasks</a>
+      <a href="#results" class="nav-link">Results</a>
+      <a href="#notebooks" class="nav-link">Notebooks</a>
+      <a href="#links" class="nav-link">Links</a>
+      <button class="theme-btn" id="themeBtn" aria-label="Toggle colour scheme">
+        <span id="themeIcon">☾</span>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── Hero ─── -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-top">
+      <!-- Left: title + CTAs -->
+      <div>
+        <p class="hero-eyebrow">
+          <span class="eyebrow-rule" aria-hidden="true"></span>
+          Kaggle Benchmark · NASA GeneLab · Space Biology
+        </p>
+        <h1>OSD-120<br><em>Resilience</em><br>Evaluation</h1>
+        <p class="hero-sub">Execution robustness vs structured planning.</p>
+        <p class="hero-desc">
+          Benchmark evaluating LLMs on OSD-120 Arabidopsis RNA-seq. Models must autonomously
+          clean data, perform GLM interaction modeling, and retrieve 35 canonical genes.
+          Tests pipeline resilience and statistical fidelity in space-biology.
+        </p>
+        <div class="hero-ctas">
+          <a href="https://www.kaggle.com/benchmarks/gastondana/osd-120-resilience-evaluation/leaderboard"
+             target="_blank" rel="noopener noreferrer" class="btn-primary">
+            View Benchmark &amp; Leaderboard ↗
+          </a>
+          <a href="#notebooks" class="btn-ghost">Explore Notebooks</a>
+        </div>
+      </div>
+      <!-- Right: stats -->
+      <div class="hero-stats" aria-label="Benchmark quick facts">
+        <div class="stat-item">
+          <p class="stat-label">Models evaluated</p>
+          <p class="stat-value">33</p>
+        </div>
+        <div class="stat-item">
+          <p class="stat-label">Tasks</p>
+          <p class="stat-value">2</p>
+        </div>
+        <div class="stat-item">
+          <p class="stat-label">Top blended score</p>
+          <p class="stat-value teal">0.45</p>
+        </div>
+        <div class="stat-item">
+          <p class="stat-label">Hard task ceiling</p>
+          <p class="stat-value">0.05</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── Banner image strip ─── -->
+<div class="banner-strip">
+  <img
+    src="banner.png"
+    alt="OSD-120 Resilience Evaluation research banner — botanical illustration of Arabidopsis thaliana with annotation layers for spaceflight RNA-seq benchmarking"
+    class="banner-img"
+    width="1152"
+    height="592"
+    loading="eager"
+  />
+  <div class="banner-caption">
+    <span class="banner-caption-text">OSD-120 Resilience Evaluation — benchmark identity</span>
+    <div class="banner-caption-tags" aria-hidden="true">
+      <span class="banner-tag">NASA GeneLab</span>
+      <span class="banner-tag">Arabidopsis RNA-seq</span>
+      <span class="banner-tag">LLM Resilience</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- ─── Why it matters ─── -->
+<section id="context">
+  <div class="wrap">
+    <p class="section-tag">Background</p>
+    <h2>Why space-biology transcriptomics demands robust pipelines</h2>
+    <p class="lead">
+      OSD-120 — also catalogued as GLDS-120 — is a NASA GeneLab dataset capturing
+      <em>Arabidopsis thaliana</em> root transcriptomes under spaceflight and
+      simulated-gravity conditions.
+    </p>
+    <p>
+      Arabidopsis has long served as the model organism of plant genetics. In orbit,
+      its transcriptional response to microgravity encodes signals relevant to
+      long-duration spaceflight biology: how organisms adapt at the molecular level
+      when the constant reference of gravitational force is removed. The OSD-120
+      dataset preserves that signal in raw read counts — but only if the downstream
+      analysis pipeline is statistically sound and operationally resilient.
+    </p>
+    <p>
+      Standard RNA-seq pipelines break in subtle ways. Normalization drift,
+      mislabelled condition factors, incorrect interaction-term specification,
+      and output misalignment can all produce results that appear computationally
+      valid while being biologically meaningless. In space-biology contexts —
+      where experimental replication is costly, sample sizes are small, and the
+      signal of interest may be a modest fold-change — these failures are not
+      recoverable from publication.
+    </p>
+    <div class="annotation">
+      This benchmark asks whether frontier language models can autonomously navigate
+      that difficulty: not merely describe a correct workflow, but actually execute
+      one against real AnnData-style inputs and return aligned, interpretable outputs.
+      The gap between those two capabilities turns out to be wide.
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── Two tasks ─── -->
+<section id="tasks">
+  <div class="wrap">
+    <p class="section-tag">Benchmark Design</p>
+    <h2>Two tasks, one pipeline</h2>
+    <p class="lead">
+      The benchmark separates execution robustness from structured planning ability —
+      two capabilities that frontier models handle very differently.
+    </p>
+    <p>
+      Planning a correct RNA-seq workflow and actually executing one are distinct operations.
+      Many models hold enough domain knowledge to outline a plausible pipeline;
+      far fewer can instantiate that plan as working code, run it on real data,
+      and produce aligned, biologically interpretable outputs. The two-task structure
+      makes that distinction legible.
+    </p>
+    <div class="task-grid reveal">
+      <div class="task-cell hard">
+        <span class="task-pill hard">Hard · Execution</span>
+        <span class="task-id">osd120_resilience_evaluation</span>
+        <h3>Autonomous pipeline execution</h3>
+        <p style="font-size:.875rem; color:var(--text-muted); margin-top:.5rem; line-height:1.68;">
+          Models receive AnnData-style inputs and must autonomously generate a GLM-style
+          pipeline, execute it end-to-end, return aligned munged counts, and infer
+          interaction scores for 35 canonical genes. Scored across eight staged rubric
+          criteria — from valid Python output through to biologically meaningful
+          signal retention.
+        </p>
+        <div class="task-version">
+          Current version <span class="v-chip">v15</span>
+          &ensp;·&ensp; Max score <strong style="color:var(--teal)">0.05</strong>
+        </div>
+      </div>
+      <div class="task-cell easy">
+        <span class="task-pill easy">Easier · Planning</span>
+        <span class="task-id">osd120_resilience_spec_json</span>
+        <h3>Structured JSON specification</h3>
+        <p style="font-size:.875rem; color:var(--text-muted); margin-top:.5rem; line-height:1.68;">
+          Models must produce a structured, schema-valid benchmark plan for the same
+          OSD-120 workflow without running any code. Isolates structured planning
+          competence from execution brittleness. Broadens participation: models
+          that fail to execute can still demonstrate workflow comprehension.
+        </p>
+        <div class="task-version">
+          Current version <span class="v-chip">v1</span>
+          &ensp;·&ensp; Complements hard task
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── Benchmark Development ─── -->
+<section id="development">
+  <div class="wrap">
+    <p class="section-tag">Benchmark Development</p>
+    <h2>How the benchmark was constructed</h2>
+    <p class="lead">
+      The benchmark matured through repeated rubric refinement across eighteen
+      development versions of the hard task before stabilising at its current form.
+    </p>
+    <p>
+      What began as a code-generation check developed into a staged resilience
+      evaluation that distinguishes scaffold outputs, partial execution, aligned
+      outputs, and biologically meaningful signal retention. Each iteration revealed
+      new failure modes: models that passed earlier rubric stages would break at
+      fit-time, produce misaligned DataFrames, or generate numerically plausible
+      but biologically incoherent interaction scores.
+    </p>
+    <p>
+      The current hard task — <span class="v-chip">v15</span> — uses a staged
+      execution rubric that rewards incremental progress through the pipeline
+      rather than treating execution as binary. The easy JSON task —
+      <span class="v-chip">v1</span> — was designed as a complement: it isolates
+      structured planning from execution brittleness, allowing the benchmark to
+      characterise model capability along two orthogonal axes.
+    </p>
+
+    <h4 class="mt-lg" style="margin-bottom:.85rem;">Hard task rubric — eight staged criteria</h4>
+    <div class="rubric-grid reveal">
+      <div class="rubric-item">Valid Python output — syntactically correct, executable code</div>
+      <div class="rubric-item">CandidateModel structure — correct class scaffold with expected interface</div>
+      <div class="rubric-item">Required methods — presence and signature of mandatory pipeline methods</div>
+      <div class="rubric-item">Successful fit execution — pipeline runs to completion on provided inputs</div>
+      <div class="rubric-item">Valid DataFrame outputs — correctly typed, non-empty results</div>
+      <div class="rubric-item">Alignment preservation — output index aligns with input sample identifiers</div>
+      <div class="rubric-item">Numeric interaction outputs — interaction scores are numeric and finite</div>
+      <div class="rubric-item">Biologically relevant signal retention — canonical gene scores reflect expected biology</div>
+    </div>
+
+    <div class="findings-panel reveal">
+      <h4>What emerged during construction</h4>
+      <ul class="finding-list">
+        <li>Many models can describe a plausible RNA-seq workflow without reliably executing it.</li>
+        <li>Failure points extend beyond syntax into instantiation, fit-time behaviour, output validity, alignment fidelity, and signal retention — each a distinct breakdown mode.</li>
+        <li>Low-score clustering on the hard task is informative: it reveals shared failure stages across model families, not random noise.</li>
+        <li>The easy task broadens participation by isolating structured planning from execution brittleness, making it possible to characterise models that cannot yet run a real pipeline.</li>
+        <li>Together, the two-task design separates planning competence from execution robustness — a distinction the leaderboard makes visible at a glance.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── Results ─── -->
+<section id="results">
+  <div class="wrap">
+    <p class="section-tag">Results</p>
+    <h2>Current leaderboard</h2>
+    <p class="lead">
+      33 models evaluated across two tasks. The blended score rewards both
+      planning quality and execution resilience.
+    </p>
+    <p>
+      Top blended scores reflect models that combine strong structured-planning
+      ability on the easy JSON task with at least partial success on the hard
+      execution task. Many models can describe the workflow — the easy task confirms this.
+      Very few can execute even a partial resilient pipeline against real inputs.
+      The hard task ceiling of 0.05 reflects a genuine execution floor:
+      no current model completes the full pipeline with biologically valid outputs.
+    </p>
+
+    <div class="lb-wrap reveal" aria-label="Top blended leaderboard scores">
+      <div class="lb-head" aria-hidden="true">
+        <span class="lb-col">#</span>
+        <span class="lb-col">Model</span>
+        <span class="lb-col right">Blended</span>
+      </div>
+      <div class="lb-row">
+        <span class="lb-rank">1</span>
+        <div class="lb-model-col">
+          <span class="lb-model">Grok 4.20 Reasoning</span>
+          <div class="lb-bar-track" aria-hidden="true">
+            <div class="lb-bar-fill" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="lb-score-col"><span class="lb-score">0.45</span></div>
+      </div>
+      <div class="lb-row">
+        <span class="lb-rank">2</span>
+        <div class="lb-model-col">
+          <span class="lb-model">GPT-5.4 mini</span>
+          <div class="lb-bar-track" aria-hidden="true">
+            <div class="lb-bar-fill" style="width:96%"></div>
+          </div>
+        </div>
+        <div class="lb-score-col"><span class="lb-score">0.43</span></div>
+      </div>
+      <div class="lb-row">
+        <span class="lb-rank">3</span>
+        <div class="lb-model-col">
+          <span class="lb-model">Claude Opus 4.8</span>
+          <div class="lb-bar-track" aria-hidden="true">
+            <div class="lb-bar-fill" style="width:82%"></div>
+          </div>
+        </div>
+        <div class="lb-score-col"><span class="lb-score">0.37</span></div>
+      </div>
+      <div class="lb-row">
+        <span class="lb-rank">3</span>
+        <div class="lb-model-col">
+          <span class="lb-model">Gemini 3.1 Flash-Lite Preview</span>
+          <div class="lb-bar-track" aria-hidden="true">
+            <div class="lb-bar-fill" style="width:82%"></div>
+          </div>
+        </div>
+        <div class="lb-score-col"><span class="lb-score">0.37</span></div>
+      </div>
+    </div>
+
+    <div class="mt-lg">
+      <h4 style="margin-bottom:.6rem;">Hard task — nonzero scorers</h4>
+      <p style="font-size:.82rem; color:var(--text-muted); margin-bottom:1rem; margin-top:0;">
+        Six models currently achieve a nonzero score on
+        <code style="font-size:.76rem; background:var(--bg-alt); padding:.1rem .35rem; border-radius:2px; color:var(--text-muted);">osd120_resilience_evaluation</code>.
+        All cluster at 0.05 — the current execution ceiling.
+        The remaining 27 models score zero on the hard task.
+      </p>
+      <div class="hard-wrap reveal">
+        <table aria-label="Hard task nonzero scorers">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Hard score</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>GPT-5.4 mini</td><td><span class="score-chip">0.05</span></td><td style="font-size:.8rem;color:var(--text-faint);">Partial pipeline</td></tr>
+            <tr><td>Gemini 3.5 Flash</td><td><span class="score-chip">0.05</span></td><td style="font-size:.8rem;color:var(--text-faint);">Partial pipeline</td></tr>
+            <tr><td>GPT-5.4 nano</td><td><span class="score-chip">0.05</span></td><td style="font-size:.8rem;color:var(--text-faint);">Partial pipeline</td></tr>
+            <tr><td>Claude Sonnet 4</td><td><span class="score-chip">0.05</span></td><td style="font-size:.8rem;color:var(--text-faint);">Partial pipeline</td></tr>
+            <tr><td>Gemini 3.1 Pro Preview</td><td><span class="score-chip">0.05</span></td><td style="font-size:.8rem;color:var(--text-faint);">Partial pipeline</td></tr>
+            <tr><td>GPT-5.4</td><td><span class="score-chip">0.05</span></td><td style="font-size:.8rem;color:var(--text-faint);">Partial pipeline</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── Notebook lineage ─── -->
+<section id="notebooks">
+  <div class="wrap">
+    <p class="section-tag">Notebook Lineage</p>
+    <h2>The NB01–NB06 series</h2>
+    <p class="lead">
+      The benchmark is grounded in a six-part Kaggle notebook series that worked
+      through the OSD-120 dataset from raw signal to pathway narrative.
+    </p>
+    <p>
+      Each notebook addresses a distinct analytical stage of the Arabidopsis RNA-seq
+      workflow: signal extraction, batch separation, differential expression via Wald
+      testing, visualisation, pathway-level interpretation, and the light-vs-dark
+      condition contrast. Together they constitute the reference pipeline that the
+      benchmark asks models to reproduce autonomously.
+    </p>
+    <nav class="nb-sequence reveal" aria-label="OSD-120 notebook series">
+      <a href="https://www.kaggle.com/code/gastondana/nb01-root-signal-gravity-s-signature-series-v1"
+         target="_blank" rel="noopener noreferrer" class="nb-row">
+        <span class="nb-num" aria-hidden="true">01</span>
+        <div class="nb-meta">
+          <span class="nb-series-label">Gravity's Signature Series v1</span>
+          <span class="nb-title">Root Signal</span>
+        </div>
+        <span class="nb-arrow" aria-label="Opens in new tab">↗</span>
+      </a>
+      <a href="https://www.kaggle.com/code/gastondana/nb02-signal-separation-gravity-s-series-v1"
+         target="_blank" rel="noopener noreferrer" class="nb-row">
+        <span class="nb-num" aria-hidden="true">02</span>
+        <div class="nb-meta">
+          <span class="nb-series-label">Gravity's Series v1</span>
+          <span class="nb-title">Signal Separation</span>
+        </div>
+        <span class="nb-arrow" aria-label="Opens in new tab">↗</span>
+      </a>
+      <a href="https://www.kaggle.com/code/gastondana/nb03-wald-analysis-gravity-s-series-v1"
+         target="_blank" rel="noopener noreferrer" class="nb-row">
+        <span class="nb-num" aria-hidden="true">03</span>
+        <div class="nb-meta">
+          <span class="nb-series-label">Gravity's Series v1</span>
+          <span class="nb-title">Wald Analysis</span>
+        </div>
+        <span class="nb-arrow" aria-label="Opens in new tab">↗</span>
+      </a>
+      <a href="https://www.kaggle.com/code/gastondana/nb04-visual-intelligence-gravity-s-series-v1"
+         target="_blank" rel="noopener noreferrer" class="nb-row">
+        <span class="nb-num" aria-hidden="true">04</span>
+        <div class="nb-meta">
+          <span class="nb-series-label">Gravity's Series v1</span>
+          <span class="nb-title">Visual Intelligence</span>
+        </div>
+        <span class="nb-arrow" aria-label="Opens in new tab">↗</span>
+      </a>
+      <a href="https://www.kaggle.com/code/gastondana/nb05-pathway-narrative-gravity-s-series-v1"
+         target="_blank" rel="noopener noreferrer" class="nb-row">
+        <span class="nb-num" aria-hidden="true">05</span>
+        <div class="nb-meta">
+          <span class="nb-series-label">Gravity's Series v1</span>
+          <span class="nb-title">Pathway Narrative</span>
+        </div>
+        <span class="nb-arrow" aria-label="Opens in new tab">↗</span>
+      </a>
+      <a href="https://www.kaggle.com/code/gastondana/nb06-light-vs-dark-gravity-s-series-v1"
+         target="_blank" rel="noopener noreferrer" class="nb-row">
+        <span class="nb-num" aria-hidden="true">06</span>
+        <div class="nb-meta">
+          <span class="nb-series-label">Gravity's Series v1</span>
+          <span class="nb-title">Light vs Dark</span>
+        </div>
+        <span class="nb-arrow" aria-label="Opens in new tab">↗</span>
+      </a>
+    </nav>
+  </div>
+</section>
+
+
+<!-- ─── Links & Publication ─── -->
+<section id="links">
+  <div class="wrap">
+    <p class="section-tag">Links &amp; Publication</p>
+    <h2>Where to go next</h2>
+    <p class="lead">
+      Benchmark leaderboard, original notebooks, ORCID identity,
+      and forthcoming write-ups.
+    </p>
+    <div class="links-grid reveal">
+      <!-- Benchmark -->
+      <a href="https://www.kaggle.com/benchmarks/gastondana/osd-120-resilience-evaluation/leaderboard"
+         target="_blank" rel="noopener noreferrer" class="link-card">
+        <div class="link-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+        <div class="link-body">
+          <p class="link-type">Benchmark</p>
+          <p class="link-title">OSD-120 Resilience Evaluation</p>
+          <p class="link-desc">Full leaderboard, task definitions, and submission history on Kaggle.</p>
+        </div>
+        <span class="link-ext" aria-hidden="true">↗</span>
+      </a>
+      <!-- ORCID -->
+      <a href="https://orcid.org/0009-0007-1011-860X"
+         target="_blank" rel="noopener noreferrer" class="link-card">
+        <div class="link-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </div>
+        <div class="link-body">
+          <p class="link-type">Identity</p>
+          <p class="link-title">ORCID Profile</p>
+          <p class="link-desc">0009-0007-1011-860X — research identity and linked works.</p>
+        </div>
+        <span class="link-ext" aria-hidden="true">↗</span>
+      </a>
+      <!-- Personal site -->
+      <a href="https://gastondana.tech"
+         target="_blank" rel="noopener noreferrer" class="link-card">
+        <div class="link-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </div>
+        <div class="link-body">
+          <p class="link-type">Personal site</p>
+          <p class="link-title">gastondana.tech</p>
+          <p class="link-desc">Projects, writing, and research ecosystem.</p>
+        </div>
+        <span class="link-ext" aria-hidden="true">↗</span>
+      </a>
+      <!-- Kaggle write-up placeholder -->
+      <div class="link-card dim" aria-hidden="true">
+        <div class="link-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="link-body">
+          <p class="link-type">Coming soon</p>
+          <p class="link-title">Kaggle Write-up</p>
+          <p class="link-desc">Extended methodology and findings — forthcoming.</p>
+        </div>
+        <span class="link-ext">↗</span>
+      </div>
+      <!-- Socials placeholder -->
+      <div class="link-card dim" aria-hidden="true">
+        <div class="link-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <div class="link-body">
+          <p class="link-type">Coming soon</p>
+          <p class="link-title">Social thread</p>
+          <p class="link-desc">Benchmark discussion and findings — forthcoming.</p>
+        </div>
+        <span class="link-ext">↗</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ─── Footer ─── -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <svg width="22" height="22" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <rect x=".75" y=".75" width="24.5" height="24.5" rx="2.5" stroke="var(--border-strong)" stroke-width="1"/>
+          <path d="M5 19.5 L5 13.5 L8.5 9.5 L12 15.5 L16 7.5 L21 11.5 L21 19.5" fill="none" stroke="#1a9b8a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="12" cy="15.5" r="1.3" fill="#1a9b8a"/>
+          <circle cx="16" cy="7.5" r="1.3" fill="#1a9b8a"/>
+        </svg>
+        <div>
+          <p class="footer-name">Gaston D.</p>
+          <p class="footer-sub">OSD-120 Resilience Evaluation · Gravity's Signature Series · NASA GeneLab</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://www.kaggle.com/benchmarks/gastondana/osd-120-resilience-evaluation/leaderboard"
+           target="_blank" rel="noopener noreferrer" class="footer-link">Benchmark</a>
+        <a href="https://orcid.org/0009-0007-1011-860X"
+           target="_blank" rel="noopener noreferrer" class="footer-link">ORCID</a>
+        <a href="https://gastondana.tech"
+           target="_blank" rel="noopener noreferrer" class="footer-link">Website</a>
+      </div>
+    </div>
+    <p class="footer-note">
+      Benchmark data: 33 models evaluated · 2 tasks · hard task v15 · easy task v1.
+      Research ecosystem spanning benchmark development, transcriptomics pipeline analysis,
+      and LLM evaluation in space-biology contexts.
+    </p>
+  </div>
+</footer>
+
+
+<script>
+/* ─── Theme ─── */
+const root = document.documentElement;
+const btn = document.getElementById('themeBtn');
+const icon = document.getElementById('themeIcon');
+const lbl  = document.getElementById('themeLabel');
+
+function setTheme(t) {
+  root.setAttribute('data-theme', t);
+  icon.textContent = t === 'dark' ? '☀' : '☾';
+  lbl.textContent  = t === 'dark' ? 'Light' : 'Dark';
+  try { localStorage.setItem('theme', t); } catch(e) {}
+}
+
+(function() {
+  let saved;
+  try { saved = localStorage.getItem('theme'); } catch(e) {}
+  if (saved) { setTheme(saved); return; }
+  if (window.matchMedia('(prefers-color-scheme: dark)').matches) setTheme('dark');
+})();
+
+btn.addEventListener('click', () => {
+  setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+/* ─── Scroll reveal ─── */
+if ('IntersectionObserver' in window) {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); obs.unobserve(e.target); }
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+} else {
+  document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+}
+</script>
+
+</body>
+</html>
