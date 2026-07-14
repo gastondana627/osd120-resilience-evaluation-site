@@ -1,0 +1,146 @@
+{
+  "categories": [
+    {
+      "id": "overview",
+      "label": "Overview",
+      "questions": [
+        {
+          "id": "what-is",
+          "q": "What is OSD-120 Resilience Evaluation?",
+          "a": "OSD-120 Resilience Evaluation is a two-task Kaggle benchmark that tests how well large language models reason about and execute RNA-seq resilience analysis workflows on NASA GeneLab OSD-120 / GLDS-120 Arabidopsis spaceflight data. It evaluates 33 models and separates structured planning ability from real pipeline execution resilience."
+        },
+        {
+          "id": "what-dataset",
+          "q": "What dataset is this based on?",
+          "a": "The benchmark is based on OSD-120 (also catalogued as GLDS-120), a NASA GeneLab dataset capturing Arabidopsis thaliana root transcriptomes under spaceflight and simulated-gravity conditions. It represents high-dimensional RNA-seq data from a space-biology experiment measuring the plant stress response to microgravity."
+        },
+        {
+          "id": "why-created",
+          "q": "Why was this benchmark created?",
+          "a": "The benchmark was created to measure whether frontier LLMs can move beyond describing a correct bioinformatics workflow to actually executing one on real data. Space-biology RNA-seq pipelines fail in subtle ways, and the benchmark probes those failure modes systematically. It also grew from the NB01-NB06 notebook series, which built the reference OSD-120 pipeline that models are now asked to reproduce."
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "label": "Tasks",
+      "questions": [
+        {
+          "id": "two-tasks",
+          "q": "What are the 2 tasks?",
+          "a": "The benchmark includes two complementary tasks:\n\n1. osd120_resilience_evaluation (hard task): Models must autonomously generate a GLM-style pipeline, execute it end-to-end on AnnData-style inputs, return aligned munged counts, and infer interaction scores for 35 canonical genes. Current version: v15.\n\n2. osd120_resilience_spec_json (easy task): Models must produce a structured, schema-valid JSON benchmark plan for the same OSD-120 workflow without running any code. Current version: v1."
+        },
+        {
+          "id": "hard-vs-easy",
+          "q": "What is the difference between the hard and easy task?",
+          "a": "The hard task requires real code execution: models must instantiate a working pipeline, call fit(adata), return valid DataFrames with preserved alignment, and produce numeric interaction outputs with biologically relevant signal. The easy task only requires producing a valid JSON specification of the workflow plan. Many models can describe the workflow correctly but cannot execute it reliably against real inputs."
+        },
+        {
+          "id": "why-separate",
+          "q": "Why separate planning from execution?",
+          "a": "Planning a workflow and executing it are distinct capabilities. A model can hold enough domain knowledge to outline the correct RNA-seq steps while still failing at instantiation, fit-time execution, output alignment, or signal retention. Separating the two tasks makes that gap legible and allows the benchmark to characterise where models break down, rather than treating the entire pipeline as a binary pass or fail."
+        }
+      ]
+    },
+    {
+      "id": "scoring",
+      "label": "Scoring",
+      "questions": [
+        {
+          "id": "hard-scoring",
+          "q": "What does the hard task score?",
+          "a": "The hard task uses a staged rubric with eight criteria, each representing a distinct execution stage:\n\n01. Valid Python output - syntactically correct, executable code\n02. CandidateModel structure - correct class scaffold with expected interface\n03. Required methods - presence and signature of mandatory pipeline methods\n04. Successful fit execution - pipeline runs to completion on provided inputs\n05. Valid DataFrame outputs - correctly typed, non-empty results\n06. Alignment preservation - output index aligns with input sample identifiers\n07. Numeric interaction outputs - interaction scores are numeric and finite\n08. Biologically relevant signal retention - canonical gene scores reflect expected biology\n\nThe current maximum score on this task is 0.05. Only 6 of 33 evaluated models achieve a nonzero score."
+        },
+        {
+          "id": "easy-scoring",
+          "q": "What does the easy task score?",
+          "a": "The easy task evaluates the quality of a structured JSON specification of the OSD-120 workflow. Scoring criteria include: valid JSON output, required schema key coverage, and non-empty usable content. It is designed to be more accessible than the hard task, allowing models that cannot yet execute a pipeline to still demonstrate structured workflow comprehension."
+        },
+        {
+          "id": "gene-set",
+          "q": "What does the 35-gene reference set do?",
+          "a": "The 35-gene reference set is a curated list of biologically relevant genes expected to show meaningful signals in the OSD-120 Arabidopsis spaceflight RNA-seq data. It is used as the final rubric criterion in the hard task: a model must not only produce numeric interaction scores but retain signal tied to this specific gene set. This criterion distinguishes runs that produce plausible-looking outputs from runs that preserve actual biological meaning."
+        }
+      ]
+    },
+    {
+      "id": "leaderboard",
+      "label": "Leaderboard",
+      "questions": [
+        {
+          "id": "model-count",
+          "q": "How many models are evaluated?",
+          "a": "33 models are currently evaluated across both tasks in this benchmark."
+        },
+        {
+          "id": "top-models",
+          "q": "Who are the current top blended models?",
+          "a": "Current top blended leaderboard standings:\n\n1. Grok 4.20 Reasoning - 0.45\n2. GPT-5.4 mini - 0.43\n3. Claude Opus 4.8 - 0.37\n3. Gemini 3.1 Flash-Lite Preview - 0.37\n\nThe blended score combines performance on both the hard execution task and the easy JSON planning task. The full leaderboard is available at kaggle.com/benchmarks/gastondana/osd-120-resilience-evaluation/leaderboard."
+        },
+        {
+          "id": "missing-score",
+          "q": "What does a missing score mean?",
+          "a": "A missing score means the model was not evaluated, was skipped, or has not yet been run against that task. It does not indicate a zero result - it means no submission exists for that model on that task yet. The benchmark is ongoing and additional model evaluations may be added over time."
+        }
+      ]
+    },
+    {
+      "id": "notebooks",
+      "label": "Notebook Lineage",
+      "questions": [
+        {
+          "id": "what-nb",
+          "q": "What is NB01-NB06?",
+          "a": "NB01-NB06 is a six-part Kaggle notebook series called Gravity's Signature Series v1 that worked through the OSD-120 dataset from raw signal to pathway narrative:\n\nNB01: Root Signal - initial signal extraction\nNB02: Signal Separation - batch and condition separation\nNB03: Wald Analysis - differential expression\nNB04: Visual Intelligence - visualisation layer\nNB05: Pathway Narrative - pathway-level interpretation\nNB06: Light vs Dark - light versus dark condition contrast\n\nAll six notebooks are publicly available on Kaggle under the profile gastondana."
+        },
+        {
+          "id": "nb-connection",
+          "q": "How does the benchmark connect to the notebook series?",
+          "a": "The benchmark is directly grounded in the NB01-NB06 series. Those notebooks built the reference OSD-120 analysis pipeline that the benchmark now asks models to reproduce autonomously. The hard task essentially asks: can a model execute the same steps the notebooks demonstrated, but without human guidance, on AnnData-style inputs, and return aligned outputs with biologically meaningful signal? The notebooks define the correct answer; the benchmark measures whether models can reach it."
+        }
+      ]
+    },
+    {
+      "id": "why-matters",
+      "label": "Why It Matters",
+      "questions": [
+        {
+          "id": "scientific-ai",
+          "q": "Why does this matter for scientific AI?",
+          "a": "Most LLM benchmarks test general reasoning or code generation in abstract settings. This benchmark tests whether models can execute domain-specific scientific pipelines on real data with real constraints. The gap between planning and execution is wide, and this benchmark makes that gap measurable. It provides a grounded signal about where current frontier models actually break down in applied scientific computing contexts, rather than relying on self-reported descriptions or proxy tasks."
+        },
+        {
+          "id": "space-biology",
+          "q": "Why is this useful for plant and space-biology workflows?",
+          "a": "Space-biology experiments are resource-constrained. Sample sizes are small, replication is costly, and the signal of interest may be subtle. If an automated analysis pipeline fails, the loss is not just computational - it may be irreproducible. A benchmark that rigorously tests pipeline resilience on real spaceflight data helps establish which AI tools can be trusted to assist with this kind of analysis without introducing silent failures."
+        },
+        {
+          "id": "failure-modes",
+          "q": "What kinds of failure modes does it reveal?",
+          "a": "The benchmark surfaces several distinct failure categories:\n\n- Syntax failures: code that does not execute at all\n- Scaffold failures: missing or incorrect class structure\n- Method failures: required methods absent or incorrectly defined\n- Fit-time failures: code runs but crashes during pipeline execution\n- Output failures: results are empty, wrongly typed, or malformed\n- Alignment failures: output index does not match input sample identifiers\n- Signal failures: interaction scores are non-numeric or biologically incoherent\n\nLow-score clustering across models reveals shared failure stages rather than random noise."
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "label": "Resources",
+      "questions": [
+        {
+          "id": "where-benchmark",
+          "q": "Where is the benchmark?",
+          "a": "The benchmark is hosted on Kaggle. You can view the leaderboard, task definitions, and submission history at:\nhttps://www.kaggle.com/benchmarks/gastondana/osd-120-resilience-evaluation/leaderboard"
+        },
+        {
+          "id": "where-writeup",
+          "q": "Where is the writeup?",
+          "a": "The Kaggle writeup is available at:\nhttps://www.kaggle.com/writeups/gastondana/osd120-resilience-evaluation\n\nThis covers extended methodology, benchmark design rationale, and findings from the evaluation."
+        },
+        {
+          "id": "where-notebooks",
+          "q": "Where can I find the notebooks and profile links?",
+          "a": "Notebook series (Gravity's Signature Series v1):\n- NB01 Root Signal: kaggle.com/code/gastondana/nb01-root-signal-gravity-s-signature-series-v1\n- NB02 Signal Separation: kaggle.com/code/gastondana/nb02-signal-separation-gravity-s-series-v1\n- NB03 Wald Analysis: kaggle.com/code/gastondana/nb03-wald-analysis-gravity-s-series-v1\n- NB04 Visual Intelligence: kaggle.com/code/gastondana/nb04-visual-intelligence-gravity-s-series-v1\n- NB05 Pathway Narrative: kaggle.com/code/gastondana/nb05-pathway-narrative-gravity-s-series-v1\n- NB06 Light vs Dark: kaggle.com/code/gastondana/nb06-light-vs-dark-gravity-s-series-v1\n\nProfile links:\n- Kaggle: kaggle.com/gastondana\n- ORCID: orcid.org/0009-0007-1011-860X\n- LinkedIn: linkedin.com/in/gaston-d-859653184\n- Official site: gastondana.tech"
+        }
+      ]
+    }
+  ]
+}

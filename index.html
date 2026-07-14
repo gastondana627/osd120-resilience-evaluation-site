@@ -653,6 +653,11 @@ footer {
 .mt-sm { margin-top: .75rem; }
 .mt-md { margin-top: 1.5rem; }
 .mt-lg { margin-top: 2.25rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
 
 /* ─── Fade-in ─── */
 @media (prefers-reduced-motion: no-preference) {
@@ -670,6 +675,199 @@ footer {
   .lb-bar-track { display: none; }
   .hero-stats { padding-left: 0; border-left: none; }
 }
+
+/* ─── Project Navigator ─── */
+.nav-section { padding: var(--gap) 0; }
+.pn-shell {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  min-height: 420px;
+}
+@media (max-width: 680px) {
+  .pn-shell { grid-template-columns: 1fr; }
+}
+/* sidebar */
+.pn-sidebar {
+  background: var(--bg-alt);
+  border-right: 1px solid var(--border);
+  padding: .5rem 0;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 680px) {
+  .pn-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: .5rem;
+    gap: .25rem;
+  }
+}
+.pn-cat-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--sans);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: .65rem 1.1rem;
+  width: 100%;
+  transition: background .12s, color .12s;
+  border-left: 2px solid transparent;
+  line-height: 1.3;
+}
+@media (max-width: 680px) {
+  .pn-cat-btn {
+    width: auto;
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    padding: .4rem .7rem;
+    border-radius: 2px;
+  }
+}
+.pn-cat-btn:hover { background: var(--bg); color: var(--teal); }
+.pn-cat-btn.active {
+  color: var(--teal);
+  background: var(--bg-card);
+  border-left-color: var(--teal);
+}
+@media (max-width: 680px) {
+  .pn-cat-btn.active {
+    border-left-color: transparent;
+    border-bottom-color: var(--teal);
+    background: var(--bg-alt);
+  }
+}
+.pn-cat-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+/* main panel */
+.pn-main {
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* search */
+.pn-search-wrap {
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+.pn-search {
+  width: 100%;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: .45rem .75rem;
+  font-family: var(--sans);
+  font-size: .82rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.pn-search::placeholder { color: var(--text-faint); }
+.pn-search:focus { border-color: var(--teal); }
+/* question list */
+.pn-questions {
+  padding: .6rem 0;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.pn-q-btn {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--sans);
+  font-size: .825rem;
+  color: var(--text-muted);
+  padding: .55rem 1.1rem;
+  line-height: 1.45;
+  transition: background .1s, color .12s;
+  border-left: 2px solid transparent;
+}
+.pn-q-btn:hover { background: var(--bg-alt); color: var(--text); }
+.pn-q-btn.active {
+  color: var(--teal);
+  background: var(--teal-subtle);
+  border-left-color: var(--teal);
+  font-weight: 500;
+}
+.pn-q-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.pn-q-empty {
+  padding: .75rem 1.1rem;
+  font-size: .8rem;
+  color: var(--text-faint);
+  font-style: italic;
+}
+/* answer panel */
+.pn-answer {
+  padding: 1.4rem 1.5rem;
+  flex: 1;
+  overflow-y: auto;
+}
+.pn-answer-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .5rem;
+  padding: 1rem 0;
+  color: var(--text-faint);
+  font-size: .85rem;
+  font-style: italic;
+}
+.pn-answer-q {
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: .6rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.pn-answer-q::before {
+  content: '';
+  display: inline-block;
+  width: 12px; height: 1px;
+  background: var(--teal);
+}
+.pn-answer-body {
+  font-size: .875rem;
+  line-height: 1.72;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.pn-answer-body a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* grounding note */
+.pn-note {
+  margin-top: .5rem;
+  padding: .75rem 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: .68rem;
+  color: var(--text-faint);
+  background: var(--bg-card);
+  flex-shrink: 0;
+}
+.pn-note a { color: var(--text-faint); text-decoration: underline; text-underline-offset: 2px; }
+.pn-note a:hover { color: var(--teal); }
   </style>
 </head>
 <body>
@@ -693,6 +891,7 @@ footer {
       <a href="#tasks" class="nav-link">Tasks</a>
       <a href="#results" class="nav-link">Results</a>
       <a href="#notebooks" class="nav-link">Notebooks</a>
+      <a href="#navigator" class="nav-link">Navigator</a>
       <a href="#links" class="nav-link">Links</a>
       <button class="theme-btn" id="themeBtn" aria-label="Toggle colour scheme">
         <span id="themeIcon">☾</span>
@@ -1177,6 +1376,54 @@ footer {
 </section>
 
 
+<!-- ─── Project Navigator ─── -->
+<section id="navigator">
+  <div class="wrap">
+    <p class="section-tag">Project Navigator</p>
+    <h2>Explore the benchmark</h2>
+    <p class="lead">
+      A grounded reference guide for the OSD-120 project. Select a category and question to read answers drawn from the public project materials.
+    </p>
+
+    <div class="pn-shell reveal" role="region" aria-label="Project Navigator">
+      <!-- Sidebar categories -->
+      <div class="pn-sidebar" role="tablist" aria-label="Navigator categories" id="pn-catlist"></div>
+
+      <!-- Main panel -->
+      <div class="pn-main">
+        <!-- Search -->
+        <div class="pn-search-wrap">
+          <label for="pn-search" class="sr-only">Filter questions</label>
+          <input
+            type="search"
+            id="pn-search"
+            class="pn-search"
+            placeholder="Filter questions..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Filter navigator questions"
+          />
+        </div>
+        <!-- Questions -->
+        <div class="pn-questions" id="pn-qlist" role="list" aria-label="Questions"></div>
+        <!-- Answer -->
+        <div class="pn-answer" id="pn-answer" aria-live="polite" aria-atomic="true">
+          <div class="pn-answer-placeholder" id="pn-placeholder">
+            <span>Select a question to read the answer.</span>
+          </div>
+        </div>
+        <!-- Grounding note -->
+        <div class="pn-note">
+          This navigator only answers from the public OSD-120 project data included on this site.
+          For the live benchmark, visit
+          <a href="https://www.kaggle.com/benchmarks/gastondana/osd-120-resilience-evaluation/leaderboard"
+             target="_blank" rel="noopener noreferrer">Kaggle</a>.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ─── Footer ─── -->
 <footer>
   <div class="footer-inner">
@@ -1249,6 +1496,161 @@ if ('IntersectionObserver' in window) {
 } else {
   document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
 }
+
+/* ─── Project Navigator ─── */
+(function () {
+  const FALLBACK = 'This navigator only answers from the public OSD-120 project data currently included on this site.';
+
+  const catList   = document.getElementById('pn-catlist');
+  const qList     = document.getElementById('pn-qlist');
+  const answerEl  = document.getElementById('pn-answer');
+  const searchEl  = document.getElementById('pn-search');
+
+  let data        = null;
+  let activecat   = null;
+  let activeq     = null;
+  let filterText  = '';
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  /* Render the answer panel */
+  function showAnswer(question) {
+    activeq = question ? question.id : null;
+    /* highlight active q button */
+    document.querySelectorAll('.pn-q-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.qid === activeq);
+    });
+    if (!question) {
+      answerEl.innerHTML = '<div class="pn-answer-placeholder" id="pn-placeholder"><span>Select a question to read the answer.</span></div>';
+      return;
+    }
+    /* Format: convert plain \n into paragraphs, turn bare URLs into links */
+    const lines = question.a.split('\n');
+    let html = '';
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) { html += '<br>'; return; }
+      /* linkify bare https:// or kaggle.com URLs */
+      const linked = trimmed.replace(
+        /(https?:\/\/[^\s,]+)|((?:kaggle|orcid|linkedin|gastondana)[^\s,]+)/g,
+        (m, full, partial) => {
+          const url = full || ('https://' + partial);
+          return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(m) + '</a>';
+        }
+      );
+      html += '<p style="margin-bottom:.5rem">' + linked + '</p>';
+    });
+    answerEl.innerHTML =
+      '<p class="pn-answer-q">' + esc(question.q) + '</p>' +
+      '<div class="pn-answer-body">' + html + '</div>';
+  }
+
+  /* Render the question list for the active category */
+  function renderQuestions() {
+    if (!data || !activecat) { qList.innerHTML = ''; return; }
+    const cat = data.categories.find(c => c.id === activecat);
+    if (!cat) { qList.innerHTML = ''; return; }
+    const filter = filterText.toLowerCase().trim();
+    const filtered = filter
+      ? cat.questions.filter(q => q.q.toLowerCase().includes(filter) || q.a.toLowerCase().includes(filter))
+      : cat.questions;
+    if (!filtered.length) {
+      qList.innerHTML = '<p class="pn-q-empty">No questions match that filter.</p>';
+      return;
+    }
+    qList.innerHTML = filtered.map(q =>
+      '<button role="listitem" class="pn-q-btn' + (q.id === activeq ? ' active' : '') + '" data-qid="' + esc(q.id) + '">' +
+        esc(q.q) +
+      '</button>'
+    ).join('');
+    qList.querySelectorAll('.pn-q-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const qid = btn.dataset.qid;
+        const found = cat.questions.find(q => q.id === qid);
+        showAnswer(found || null);
+      });
+    });
+  }
+
+  /* Render category sidebar */
+  function renderCategories() {
+    if (!data) return;
+    catList.innerHTML = data.categories.map(cat =>
+      '<button role="tab" class="pn-cat-btn' + (cat.id === activecat ? ' active' : '') + '" data-catid="' + esc(cat.id) + '" aria-selected="' + (cat.id === activecat) + '">' +
+        esc(cat.label) +
+      '</button>'
+    ).join('');
+    catList.querySelectorAll('.pn-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activecat = btn.dataset.catid;
+        activeq = null;
+        filterText = '';
+        searchEl.value = '';
+        catList.querySelectorAll('.pn-cat-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.catid === activecat);
+          b.setAttribute('aria-selected', b.dataset.catid === activecat);
+        });
+        renderQuestions();
+        showAnswer(null);
+      });
+    });
+  }
+
+  /* Search filter */
+  searchEl.addEventListener('input', () => {
+    filterText = searchEl.value;
+    if (filterText && data) {
+      /* search across all categories */
+      const f = filterText.toLowerCase();
+      let allMatches = [];
+      data.categories.forEach(cat => {
+        cat.questions.forEach(q => {
+          if (q.q.toLowerCase().includes(f) || q.a.toLowerCase().includes(f)) {
+            allMatches.push({ catId: cat.id, q });
+          }
+        });
+      });
+      if (!allMatches.length) {
+        qList.innerHTML = '<p class="pn-q-empty">No questions match that filter.</p>';
+        return;
+      }
+      qList.innerHTML = allMatches.map(({ q }) =>
+        '<button role="listitem" class="pn-q-btn' + (q.id === activeq ? ' active' : '') + '" data-qid="' + esc(q.id) + '">' +
+          esc(q.q) +
+        '</button>'
+      ).join('');
+      qList.querySelectorAll('.pn-q-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qid = btn.dataset.qid;
+          let found = null;
+          data.categories.forEach(cat => {
+            const match = cat.questions.find(q => q.id === qid);
+            if (match) { found = match; activecat = cat.id; }
+          });
+          renderCategories();
+          showAnswer(found);
+        });
+      });
+    } else {
+      renderQuestions();
+    }
+  });
+
+  /* Load data */
+  fetch('navigator-data.json')
+    .then(r => r.json())
+    .then(json => {
+      data = json;
+      activecat = data.categories[0].id;
+      renderCategories();
+      renderQuestions();
+    })
+    .catch(() => {
+      qList.innerHTML = '<p class="pn-q-empty">' + FALLBACK + '</p>';
+    });
+})();
 </script>
 
 </body>
