@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OSD-120 Resilience Evaluation — LLM Benchmark</title>
+  <title>OSD-120 Resilience Evaluation - LLM Benchmark</title>
   <meta name="description" content="Benchmark evaluating LLMs on OSD-120 Arabidopsis RNA-seq. Models must autonomously clean data, perform GLM interaction modeling, and retrieve 35 canonical genes. Tests pipeline resilience and statistical fidelity in space-biology." />
   <meta property="og:title" content="OSD-120 Resilience Evaluation" />
   <meta property="og:description" content="Benchmarking LLM resilience on NASA GeneLab Arabidopsis RNA-seq." />
@@ -754,14 +754,14 @@ footer {
 <div class="banner-strip">
   <img
     src="banner.png"
-    alt="OSD-120 Resilience Evaluation research banner — botanical illustration of Arabidopsis thaliana with annotation layers for spaceflight RNA-seq benchmarking"
+    alt="OSD-120 Resilience Evaluation research banner - botanical illustration of Arabidopsis thaliana with annotation layers for spaceflight RNA-seq benchmarking"
     class="banner-img"
     width="1152"
     height="592"
     loading="eager"
   />
   <div class="banner-caption">
-    <span class="banner-caption-text">OSD-120 Resilience Evaluation — benchmark identity</span>
+    <span class="banner-caption-text">OSD-120 Resilience Evaluation - benchmark identity</span>
     <div class="banner-caption-tags" aria-hidden="true">
       <span class="banner-tag">NASA GeneLab</span>
       <span class="banner-tag">Arabidopsis RNA-seq</span>
@@ -777,7 +777,7 @@ footer {
     <p class="section-tag">Background</p>
     <h2>Why space-biology transcriptomics demands robust pipelines</h2>
     <p class="lead">
-      OSD-120 — also catalogued as GLDS-120 — is a NASA GeneLab dataset capturing
+      OSD-120 (also catalogued as GLDS-120) is a NASA GeneLab dataset capturing
       <em>Arabidopsis thaliana</em> root transcriptomes under spaceflight and
       simulated-gravity conditions.
     </p>
@@ -786,16 +786,16 @@ footer {
       its transcriptional response to microgravity encodes signals relevant to
       long-duration spaceflight biology: how organisms adapt at the molecular level
       when the constant reference of gravitational force is removed. The OSD-120
-      dataset preserves that signal in raw read counts — but only if the downstream
+      dataset preserves that signal in raw read counts, but only if the downstream
       analysis pipeline is statistically sound and operationally resilient.
     </p>
     <p>
       Standard RNA-seq pipelines break in subtle ways. Normalization drift,
       mislabelled condition factors, incorrect interaction-term specification,
       and output misalignment can all produce results that appear computationally
-      valid while being biologically meaningless. In space-biology contexts —
+      valid while being biologically meaningless. In space-biology contexts,
       where experimental replication is costly, sample sizes are small, and the
-      signal of interest may be a modest fold-change — these failures are not
+      signal of interest may be a modest fold-change, these failures are not
       recoverable from publication.
     </p>
     <div class="annotation">
@@ -814,7 +814,7 @@ footer {
     <p class="section-tag">Benchmark Design</p>
     <h2>Two tasks, one pipeline</h2>
     <p class="lead">
-      The benchmark separates execution robustness from structured planning ability —
+      The benchmark separates execution robustness from structured planning ability,
       two capabilities that frontier models handle very differently.
     </p>
     <p>
@@ -833,7 +833,7 @@ footer {
           Models receive AnnData-style inputs and must autonomously generate a GLM-style
           pipeline, execute it end-to-end, return aligned munged counts, and infer
           interaction scores for 35 canonical genes. Scored across eight staged rubric
-          criteria — from valid Python output through to biologically meaningful
+          criteria - from valid Python output through to biologically meaningful
           signal retention.
         </p>
         <div class="task-version">
@@ -879,34 +879,34 @@ footer {
       but biologically incoherent interaction scores.
     </p>
     <p>
-      The current hard task — <span class="v-chip">v15</span> — uses a staged
+      The current hard task - <span class="v-chip">v15</span> - uses a staged
       execution rubric that rewards incremental progress through the pipeline
-      rather than treating execution as binary. The easy JSON task —
-      <span class="v-chip">v1</span> — was designed as a complement: it isolates
+      rather than treating execution as binary. The easy JSON task,
+      <span class="v-chip">v1</span>, was designed as a complement: it isolates
       structured planning from execution brittleness, allowing the benchmark to
       characterise model capability along two orthogonal axes.
     </p>
 
-    <h4 class="mt-lg" style="margin-bottom:.85rem;">Hard task rubric — eight staged criteria</h4>
+    <h4 class="mt-lg" style="margin-bottom:.85rem;">Hard task rubric - eight staged criteria</h4>
     <div class="rubric-grid reveal">
-      <div class="rubric-item">Valid Python output — syntactically correct, executable code</div>
-      <div class="rubric-item">CandidateModel structure — correct class scaffold with expected interface</div>
-      <div class="rubric-item">Required methods — presence and signature of mandatory pipeline methods</div>
-      <div class="rubric-item">Successful fit execution — pipeline runs to completion on provided inputs</div>
-      <div class="rubric-item">Valid DataFrame outputs — correctly typed, non-empty results</div>
-      <div class="rubric-item">Alignment preservation — output index aligns with input sample identifiers</div>
-      <div class="rubric-item">Numeric interaction outputs — interaction scores are numeric and finite</div>
-      <div class="rubric-item">Biologically relevant signal retention — canonical gene scores reflect expected biology</div>
+      <div class="rubric-item">Valid Python output - syntactically correct, executable code</div>
+      <div class="rubric-item">CandidateModel structure - correct class scaffold with expected interface</div>
+      <div class="rubric-item">Required methods - presence and signature of mandatory pipeline methods</div>
+      <div class="rubric-item">Successful fit execution - pipeline runs to completion on provided inputs</div>
+      <div class="rubric-item">Valid DataFrame outputs - correctly typed, non-empty results</div>
+      <div class="rubric-item">Alignment preservation - output index aligns with input sample identifiers</div>
+      <div class="rubric-item">Numeric interaction outputs - interaction scores are numeric and finite</div>
+      <div class="rubric-item">Biologically relevant signal retention - canonical gene scores reflect expected biology</div>
     </div>
 
     <div class="findings-panel reveal">
       <h4>What emerged during construction</h4>
       <ul class="finding-list">
         <li>Many models can describe a plausible RNA-seq workflow without reliably executing it.</li>
-        <li>Failure points extend beyond syntax into instantiation, fit-time behaviour, output validity, alignment fidelity, and signal retention — each a distinct breakdown mode.</li>
+        <li>Failure points extend beyond syntax into instantiation, fit-time behaviour, output validity, alignment fidelity, and signal retention. Each is a distinct breakdown mode.</li>
         <li>Low-score clustering on the hard task is informative: it reveals shared failure stages across model families, not random noise.</li>
         <li>The easy task broadens participation by isolating structured planning from execution brittleness, making it possible to characterise models that cannot yet run a real pipeline.</li>
-        <li>Together, the two-task design separates planning competence from execution robustness — a distinction the leaderboard makes visible at a glance.</li>
+        <li>Together, the two-task design separates planning competence from execution robustness, a distinction the leaderboard makes visible at a glance.</li>
       </ul>
     </div>
   </div>
@@ -925,7 +925,7 @@ footer {
     <p>
       Top blended scores reflect models that combine strong structured-planning
       ability on the easy JSON task with at least partial success on the hard
-      execution task. Many models can describe the workflow — the easy task confirms this.
+      execution task. Many models can describe the workflow. The easy task confirms this.
       Very few can execute even a partial resilient pipeline against real inputs.
       The hard task ceiling of 0.05 reflects a genuine execution floor:
       no current model completes the full pipeline with biologically valid outputs.
@@ -980,11 +980,11 @@ footer {
     </div>
 
     <div class="mt-lg">
-      <h4 style="margin-bottom:.6rem;">Hard task — nonzero scorers</h4>
+      <h4 style="margin-bottom:.6rem;">Hard task - nonzero scorers</h4>
       <p style="font-size:.82rem; color:var(--text-muted); margin-bottom:1rem; margin-top:0;">
         Six models currently achieve a nonzero score on
         <code style="font-size:.76rem; background:var(--bg-alt); padding:.1rem .35rem; border-radius:2px; color:var(--text-muted);">osd120_resilience_evaluation</code>.
-        All cluster at 0.05 — the current execution ceiling.
+        All cluster at 0.05, the current execution ceiling.
         The remaining 27 models score zero on the hard task.
       </p>
       <div class="hard-wrap reveal">
@@ -1123,7 +1123,7 @@ footer {
         <div class="link-body">
           <p class="link-type">Identity</p>
           <p class="link-title">ORCID Profile</p>
-          <p class="link-desc">0009-0007-1011-860X — research identity and linked works.</p>
+          <p class="link-desc">0009-0007-1011-860X - research identity and linked works.</p>
         </div>
         <span class="link-ext" aria-hidden="true">↗</span>
       </a>
@@ -1154,7 +1154,7 @@ footer {
         <div class="link-body">
           <p class="link-type">Coming soon</p>
           <p class="link-title">Kaggle Write-up</p>
-          <p class="link-desc">Extended methodology and findings — forthcoming.</p>
+          <p class="link-desc">Extended methodology and findings. Forthcoming.</p>
         </div>
         <span class="link-ext">↗</span>
       </div>
@@ -1168,7 +1168,7 @@ footer {
         <div class="link-body">
           <p class="link-type">Coming soon</p>
           <p class="link-title">Social thread</p>
-          <p class="link-desc">Benchmark discussion and findings — forthcoming.</p>
+          <p class="link-desc">Benchmark discussion and findings. Forthcoming.</p>
         </div>
         <span class="link-ext">↗</span>
       </div>
@@ -1198,8 +1198,10 @@ footer {
            target="_blank" rel="noopener noreferrer" class="footer-link">Benchmark</a>
         <a href="https://orcid.org/0009-0007-1011-860X"
            target="_blank" rel="noopener noreferrer" class="footer-link">ORCID</a>
+        <a href="https://www.linkedin.com/in/gaston-d-859653184/"
+           target="_blank" rel="noopener noreferrer" class="footer-link">LinkedIn</a>
         <a href="https://gastondana.tech"
-           target="_blank" rel="noopener noreferrer" class="footer-link">Website</a>
+           target="_blank" rel="noopener noreferrer" class="footer-link">Official Site</a>
       </div>
     </div>
     <p class="footer-note">
